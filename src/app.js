@@ -29,13 +29,13 @@ const h1 = $('.h-lit'); { const txt = h1.textContent.trim(); h1.setAttribute('ar
 
 /* the plug */
 const rig = $('.rig'), plug = $('.plug'), cord = $('#cordp'); let px = 0, max = 0, pid = null, sx = 0, moved = 0, on = false;
-const setPlug = v => { px = Math.max(0, Math.min(max, v)); plug.style.transform = `translateX(${px}px)`; const e = 8 + px, s = Math.max(6, 34 - px * .12); cord && cord.setAttribute('d', `M-400,34C-160,34 -120,${34 + s} -40,${34 + s * .6}S${e - 30},34 ${e},34`); };
+const setPlug = v => { px = Math.max(0, Math.min(max, v)); plug.style.transform = `translateX(${px}px)`; const e = 8 + px, s = Math.max(6, 34 - px * .12); cord && cord.setAttribute('d', `M-64,300C-84,190 -78,${62 + s} -34,${40 + s}S${e - 34},34 ${e},34`); };
 const measure = () => { max = rig.clientWidth - plug.offsetWidth - $('.outlet').offsetWidth + 22; if (on) setPlug(max); }; measure(); setPlug(0); addEventListener('resize', measure);
 function ignite() { if (on) return; on = true; plug.style.transition = 'transform .16s cubic-bezier(.5,0,1,.6)'; setPlug(max); setTimeout(() => { hero.classList.add('on'); root.classList.add('lit'); S && S.power(); navigator.vibrate && navigator.userActivation?.hasBeenActive && navigator.vibrate(18); setTimeout(() => { hero.classList.add('docked'); $('.dock').inert = false; plug.tabIndex = -1; }, reduce ? 200 : 1150); }, reduce ? 0 : 150); }
 plug.addEventListener('pointerdown', e => { if (on) return; pid = e.pointerId; plug.setPointerCapture(pid); sx = e.clientX - px; moved = 0; plug.style.transition = 'none'; rig.classList.add('grab'); });
 plug.addEventListener('pointermove', e => { if (pid === null || on) return; moved = Math.max(moved, Math.abs(e.clientX - sx - px)); setPlug(e.clientX - sx); if (px > max * .93) { pid = null; ignite(); } });
 const drop = () => { if (pid === null) return; pid = null; rig.classList.remove('grab'); if (!on) { plug.style.transition = 'transform .4s cubic-bezier(.2,.8,.2,1)'; setPlug(0); } }; plug.addEventListener('pointerup', drop); plug.addEventListener('pointercancel', drop);
-plug.addEventListener('click', () => ignite()); $('.outlet').addEventListener('click', ignite);
+plug.addEventListener('click', e => { const dragged = e.detail && moved > 8; moved = 0; if (!dragged) ignite(); }); /* a short drag springs back, a tap or key plugs in */ $('.outlet').addEventListener('click', ignite);
 const idle = setTimeout(ignite, 9000); addEventListener('scroll', () => { if (!on && scrollY > 90) ignite(); }, { passive: true });
 
 /* dock */

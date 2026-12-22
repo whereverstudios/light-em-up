@@ -62,7 +62,7 @@ function prism(pts, z0, z1, c, k) { // extruded polygon in xy
 }
 const groundY = (x, z) => Math.sin(x * .16 + 1) * .28 + Math.sin(z * .21 + x * .07) * .22 - Math.max(0, z - 6) * .035;
 const flat = (x, z) => { const d = Math.max(Math.abs(x) - 7.5, Math.abs(z + 4) - 8, 0); return Math.min(1, d / 5); };
-const gy = (x, z) => groundY(x, z) * flat(x, z);
+const gy = (x, z) => groundY(x, z) * flat(x, z) - Math.pow(Math.max(0, -z - 17), 1.25) * .16; // drops to the beach behind the cabin
 function pine(G, x, z, h) {
   const y = gy(x, z) - .1, tiers = 11, seg = 26;
   G.push(tag(new THREE.CylinderGeometry(h * .014, h * .026, h * .3, 6).translate(x, y + h * .12, z), '#3a261a', 5));
@@ -126,19 +126,43 @@ export function createScene(canvas, opts = {}) {
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: skyU,
     vertexShader: `varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `varying vec3 d;uniform float t;${NOISE}void main(){vec3 n=normalize(d);float h=max(n.y,0.);
-      vec3 c=mix(vec3(.020,.040,.085),vec3(.0035,.007,.018),smoothstep(0.,.55,h));
+      vec3 c=mix(vec3(.034,.066,.130),vec3(.0035,.007,.018),smoothstep(.08,.55,h));
       vec2 q=vec2(atan(n.x,-n.z)*60.,n.y*70.);vec2 i=floor(q),f=fract(q)-.5;float r=h2(i);vec2 o=vec2(h2(i+3.),h2(i+9.))-.5;
       float s=step(.90,r)*smoothstep(.13*(.4+r*.6),0.,length(f-o*.7))*(.6+.4*sin(t*1.5+r*90.));
       float mw=fbm(vec2(n.x*3.+n.y*4.,n.y*5.-n.x*2.));c+=vec3(.022,.026,.045)*pow(mw,3.)*2.6*smoothstep(.05,.4,h);
       c+=vec3(.8,.88,1.)*s*(.35+pow(fract(r*57.),6.)*2.6)*smoothstep(.02,.2,h);gl_FragColor=vec4(c,1.);}` })));
-  /* mountains */
-  { const g = new THREE.PlaneGeometry(330, 90, 150, 40).rotateX(-Math.PI / 2), p = g.attributes.position;
-    const nz = (x, z) => { let s = 0, a = 1, f = .022; for (let i = 0; i < 5; i++) { s += a * (1 - Math.abs(Math.sin(x * f + i * 1.7 + Math.sin(z * f * .8 + i) * 1.3) * Math.cos(z * f * 1.1 + i * 2.1 + x * f * .3))); a *= .5; f *= 2.05; } return s; };
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), t = 1 - Math.abs(z) / 45; p.setY(i, Math.pow(nz(x + 40, z), 2.1) * 11 * Math.max(0, t) * (.75 + .35 * Math.sin(x * .02 + 2.2)) - 4); }
-    g.translate(0, 0, -135); g.computeVertexNormals();
+  /* South Shore: Lake Tahoe behind the cabin, Mt. Tallac across the water.
+     The lake is tipped up a little so it shows from a camera standing in the yard. */
+  const SHORE = -140, WL = 10, TX = small ? -31 : -51; // far shoreline z, its height, Tallac's x
+  { const bump = (x, c, l, r) => { const d = (x - c) / (x < c ? l : r); return Math.exp(-d * d); };
+    const crest = x => 11 + 34 * bump(x, TX, 27, 20) + 17 * bump(x, TX + 27, 15, 15) + 15 * bump(x, TX - 42, 24, 18) + 13 * bump(x, 34, 15, 19) + 17 * bump(x, 72, 22, 30) + 16 * bump(x, -128, 30, 26);
+    const rid = (x, z) => { let s = 0, a = .5, f = .055; for (let i = 0; i < 5; i++) { s += a * (1 - Math.abs(Math.sin(x * f + i * 1.9 + Math.sin(z * f * .7 + i) * 1.2) * Math.cos(z * f * .55 + i * 2.3 + Math.sin(x * f * .6) * 1.1))); a *= .5; f *= 2.07; } return s; };
+    const g = new THREE.PlaneGeometry(420, 80, small ? 220 : 360, small ? 36 : 60).rotateX(-Math.PI / 2), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), d = 40 - p.getZ(i), up = Math.min(1, d / 44), k = up * up * (3 - 2 * up) * .45 + up * .55; p.setY(i, WL - .6 + crest(x) * k * (.62 + .46 * rid(x, d)) * (d > 46 ? Math.max(0, 1 - (d - 46) / 40) : 1)); }
+    g.translate(0, 0, SHORE - 40); g.computeVertexNormals();
     scene.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: `varying vec3 n;varying vec3 p;void main(){n=normal;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 n;varying vec3 p;${NOISE}void main(){vec3 m=normalize(n);float s=max(dot(m,normalize(vec3(-.75,.45,.4))),0.);float sn=smoothstep(.45,.75,m.y+n2(p.xz*.22)*.25)*smoothstep(2.,16.,p.y+n2(p.xz*.1)*6.);
-        vec3 c=mix(vec3(.008,.014,.026),vec3(.085,.125,.215),sn*(.18+s*1.1));c=mix(vec3(.012,.022,.046),c,smoothstep(-3.,14.,p.y));gl_FragColor=vec4(c,1.);}` }))); }
+      fragmentShader: `varying vec3 n;varying vec3 p;${NOISE}void main(){vec3 m=normalize(n);float h=p.y-${WL.toFixed(1)};
+        float s=max(dot(m,normalize(vec3(-.72,.42,.55))),0.);float nz=fbm(p.xy*vec2(.34,.22)),fine=n2(p.xy*1.7);
+        float snow=smoothstep(7.,17.,h+nz*9.-3.);float rock=smoothstep(.50,.66,fbm(vec2(p.x*.5+p.y*.16,p.y*.13)+3.))*smoothstep(.86,.6,m.y);
+        vec2 q=vec2(p.x-(${TX.toFixed(1)}+5.),h-25.);float face=exp(-dot(q*vec2(.13,.12),q*vec2(.13,.12)));rock=max(rock,face*.8);
+        vec2 j=q+(vec2(n2(p.xy*.55),n2(p.xy*.55+9.))-.5)*2.2;float cr=max(smoothstep(.95,.1,abs(j.x-j.y*.12))*smoothstep(7.5,4.,abs(j.y)),smoothstep(.75,.1,abs(j.y-1.8+j.x*.30))*smoothstep(4.2,2.2,abs(j.x)));rock*=1.-cr*face*.8; // the snow cross
+        vec3 wood=vec3(.007,.014,.024)*(.6+.8*fine);vec3 sn=vec3(.115,.165,.275)*(.16+s*1.25),rk=vec3(.026,.038,.068)*(.4+s*1.1);
+        vec3 c=mix(wood,mix(sn,rk,clamp(rock,0.,.85)),snow);c=mix(vec3(.020,.038,.074),c,smoothstep(-2.,15.,h)*.75+.25);gl_FragColor=vec4(c,1.);}` })));
+    /* the lake */
+    const L0 = -30, y0 = -9, w = new THREE.PlaneGeometry(420, 1, 1, 1), wp = w.attributes.position;
+    for (let i = 0; i < 4; i++) { const far = wp.getY(i) > 0; wp.setXYZ(i, wp.getX(i), far ? WL : y0, far ? SHORE : L0); }
+    scene.add(new THREE.Mesh(w, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: skyU.t }, vertexShader: `varying vec3 p;varying vec2 v;void main(){p=position;v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec3 p;varying vec2 v;uniform float t;${NOISE}void main(){float d=v.y,near=1.-d;
+        float sc=mix(1.4,.35,d);float rp=n2(vec2(p.x*sc*.35+t*.10,p.z*sc*2.2+t*.35))*.6+n2(vec2(p.x*sc*.9-t*.14,p.z*sc*4.6-t*.3))*.4;
+        vec3 c=mix(vec3(.010,.030,.058),vec3(.034,.074,.128),smoothstep(.1,1.,d));
+        float tw=(p.x-(${TX.toFixed(1)}))*.045+(rp-.5)*.5;c+=vec3(.050,.076,.128)*exp(-tw*tw)*smoothstep(.15,.95,d);      // Tallac's reflection
+        c*=.62+.76*rp;c+=vec3(.10,.15,.23)*smoothstep(.70,.86,rp)*(.25+.75*d);
+        float bx=p.x/7.,b=floor(bx),r=h2(vec2(b,4.)),o=fract(bx)-.5-(r-.5)*.6;float on=step(.42,r);                         // town lights on the water
+        c+=mix(vec3(1.,.62,.26),vec3(1.,.82,.58),r)*on*smoothstep(.10,.0,abs(o+(rp-.5)*.16))*smoothstep(.55+.3*r,1.,d)*(.4+.8*rp)*.30;
+        c=mix(c,vec3(.10,.135,.20),smoothstep(.988,1.,d)*.5);gl_FragColor=vec4(c,1.);}` })));
+    const tp = [], tc = []; for (let i = 0; i < 60; i++) { const b = i - 30, x = V(b, 0, 0).x * 7; for (let k = 0; k < 3; k++) { tp.push(x + 3.5 + (rnd() - .5) * 5.5, WL + .35 + rnd() * rnd() * 1.6, SHORE + .5); const w = .35 + rnd() * .65; tc.push(w, w * (.58 + rnd() * .22), w * .30); } }
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3));
+    scene.add(new THREE.Points(tg, new THREE.PointsMaterial({ size: small ? 2 : 2.6, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: .85, depthWrite: false }))); }
   /* world */
   const G = [];
   { const g = new THREE.PlaneGeometry(130, 95, 110, 80).rotateX(-Math.PI / 2).translate(0, 0, -18), p = g.attributes.position;
@@ -146,7 +170,8 @@ export function createScene(canvas, opts = {}) {
   cabin(G);
   const TREES = [[-8.0, 3.6, 3.5], [9.7, 3.3, 5.0]]; pine(G, -12.6, -1, 10.5); pine(G, 13.4, -1, 9.5);
   TREES.forEach(t => pine(G, t[0], t[1], t[2], .1));
-  for (let i = 0; i < 74; i++) { const a = rnd() * 2 - 1, x = a * 48, z = -14 - rnd() * 34 + Math.abs(a) * 10; if (Math.abs(x) < 9 && z > -16) continue; pine(G, x, z, 10 + rnd() * 11, .45); }
+  for (let i = 0; i < 46; i++) { const l = i % 5 < 3, z = -6 - rnd() * 30, D = 26 - z, x = l ? -D * (.42 + rnd() * .62) : D * (.40 + rnd() * .5); pine(G, x, z, 11 + rnd() * 10); } // forest frames the lake
+  for (let i = 0; i < 16; i++) { const x = -26 + i * 3.6 + rnd() * 2.4, z = -23 - rnd() * 5; pine(G, x, z, 2.2 + rnd() * rnd() * 5); } // young pines along the beach
   [[-17, -2, 14], [-20, 4, 12], [18.5, -4, 15], [21, 3, 11], [-15, -9, 17], [15.5, -10, 16], [25, -2, 13], [-26, 0, 14]].forEach(t => pine(G, ...t, .5));
   const world = new THREE.Mesh(mergeGeometries(G), lit); world.frustumCulled = false; scene.add(world);
   /* glass */

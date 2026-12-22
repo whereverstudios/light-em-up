@@ -5,7 +5,7 @@ const has=(g,s,c)=>g.$eval(s,(e,c)=>e.classList.contains(c),c);const go=(g,s)=>g
 const over=g=>g.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 await Promise.all([
 run('plug/dock',{},async(g,ok)=>{await g.goto(U);const p=await(await g.$('.plug')).boundingBox(),o=await(await g.$('.outlet')).boundingBox();const y=p.y+p.height/2;
- await g.mouse.move(p.x+40,y);await g.mouse.down();await g.mouse.move(p.x+120,y,{steps:4});await g.mouse.up();ok('short drag springs back',!(await has(g,'.hero','on')));await wait(500);
+ await g.mouse.move(p.x+40,y);await g.mouse.down();await g.mouse.move(p.x+120,y,{steps:4});await g.mouse.up();await wait(700);ok('short drag springs back',!(await has(g,'.hero','on')));
  await g.mouse.move(p.x+40,y);await g.mouse.down();await g.mouse.move(o.x+60,y,{steps:12});await g.mouse.up();await wait(2000);ok('drag ignites',await has(g,'.hero','docked'));
  await g.click('#looks [data-k=candy],#looks button:nth-child(3)');ok('look pressed',await g.$eval('#looks button:nth-child(3)',e=>e.ariaPressed==='true'));
  await g.click('#patterns button:nth-child(2)');await g.click('#systems button:nth-child(1)');await g.$eval('#mix',e=>{e.value='#00ff88';e.dispatchEvent(new Event('input',{bubbles:true}))});ok('custom color reaches page',(await g.evaluate(()=>document.documentElement.style.getPropertyValue('--l1')))==='#00ff88');
