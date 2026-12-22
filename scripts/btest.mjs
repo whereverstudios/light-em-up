@@ -1,0 +1,5 @@
+// Checks the brand page: node scripts/btest.mjs  (U=<url> for the live one)
+import {open,wait} from './lib.mjs';const U=process.env.U||'http://localhost:4340/brand.html';
+await Promise.all([1440,390].map(async w=>{const {b,g,log}=await open({w,h:1000});await g.goto(U);await g.$$eval('img',i=>i.forEach(e=>e.loading='eager'));await g.addStyleTag({content:'header{position:absolute!important}'});await wait(2500);
+if(w>400){await(await g.$('.mk')).screenshot({path:'shots/i-merch.png'});await g.screenshot({path:'shots/i-top.png'})}
+console.log(w,JSON.stringify(await g.evaluate(async()=>{const a=[...document.querySelectorAll('a[download],a[href$=".zip"]')],bad=(await Promise.all(a.map(async x=>(await fetch(x.href,{method:'HEAD'})).ok?0:x.href))).filter(Boolean);return{overflow:document.documentElement.scrollWidth-innerWidth,images:document.images.length,broken:[...document.images].filter(i=>!i.naturalWidth).length,downloads:a.length,bad,noindex:!!document.querySelector('[name=robots]')}})),log.join('|'));await b.close()}));process.exit(0)
