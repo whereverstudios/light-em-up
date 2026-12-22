@@ -193,7 +193,6 @@ export function createScene(canvas, opts = {}) {
     run([V(s * 3.02, 3.2, 4.16), V(0, 5.22, 4.16)], 11, 4, { order: [.02, .16], ch: 2, off: V(0, -.2, .4), gain: .8 });
     run([V(s * 3.2, 3.16, 1.62), V(s * 6.1, 3.16, 1.62)], 9, 4, { order: [.12, .3], ch: 3, off: V(0, -.3, .1), gain: .85 });
     run([V(s * EX, EY + .02, zR), V(0, RIDGE + .02, zR)], 30, 9, { order: [.32, .72], ch: 0, off: V(-s * .12, -.35, -.35), gain: 1.15 });
-    run([5.6, 8, 10.6, 13.4].map((z, i) => V(s * (1.9 + i * .28), gy(s * 2.2, z) + .42, z)), 9, 3, { order: [.1, .5], kind: 'path', ch: 5, off: V(0, .3, 0), gain: .55 });
   }
   TREES.forEach(([x, z, h], k) => { const pts = [], turns = 7, M = 220; for (let i = 0; i <= M; i++) { const t = i / M, r = h * .235 * (1 - t * .93) + .06, a = t * turns * 6.283 + k; pts.push(V(x + Math.cos(a) * r, gy(x, z) + h * (.12 + t * .84), z + Math.sin(a) * r)); }
     run(pts, k ? 104 : 88, 3, { order: [.45, .98], kind: 'mini', ch: 4, off: V(0, 0, 1.3), gain: .2 }); });
