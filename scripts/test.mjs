@@ -1,5 +1,5 @@
 // Interaction checks. Needs `node serve.mjs 4340`.
-import {open,wait} from './lib.mjs';const U='http://localhost:4340/';const R=[];
+import {open,wait} from './lib.mjs';const U=process.env.U||'http://localhost:4340/';const R=[];
 const run=async(n,o,f)=>{const {b,g,log}=await open(o);const ok=(t,v)=>R.push(`${v?'ok  ':'FAIL'} ${n}: ${t}${v===true||v===false?'':' ['+v+']'}`);try{await f(g,ok);const l=log.filter(x=>!/favicon|AudioContext|Error creating WebGL/.test(x));ok('console clean '+l.join('|'),l.length===0)}catch(e){ok('threw '+e.message,false)}await b.close()};
 const has=(g,s,c)=>g.$eval(s,(e,c)=>e.classList.contains(c),c);const go=(g,s)=>g.$eval(s,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
 const over=g=>g.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
