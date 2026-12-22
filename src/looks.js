@@ -1,4 +1,4 @@
-// One controller for the whole site: the 3D cabin, the page strands and the photo tool all read this.
+// One controller for the whole site: the 3D cabin and the page strands all read this.
 export const LOOKS = {
   warm:    { name: 'Warm White',   colors: ['#ffab4a'] },
   classic: { name: 'Classic C9',   colors: ['#ff1d14', '#ffa01e', '#12c04c', '#1c6cff', '#ff5a0a'] },

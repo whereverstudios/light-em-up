@@ -2,7 +2,6 @@ import { LOOKS, PATTERNS, SYSTEMS } from './looks.js';
 import { createScene } from './scene.js';
 import { createCarol } from './carol.js';
 import { bench } from './bench.js';
-import { photoTool } from './photo.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement, PHONE = '+17758159488';
 let look = 'classic', custom = null; const palette = () => custom ? [custom] : LOOKS[look].colors;
@@ -43,11 +42,9 @@ const idle = setTimeout(ignite, 9000); addEventListener('scroll', () => { if (!o
 const mk = (host, items, cur, cb, inner) => { host.innerHTML = Object.entries(items).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === cur}">${inner ? inner(k, v) : v}</button>`).join(''); host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; press(host, b.dataset.k); cb(b.dataset.k); }); };
 const press = (host, k) => $$('button', host).forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
 const chip = (k, v) => `<i>${(v.sweep ? v.colors.filter((_, i) => i % 2 === 0) : v.colors).slice(0, 5).map(c => `<b style="background:${c};box-shadow:0 0 9px ${c}"></b>`).join('')}</i><span>${v.name}</span>`;
-const PT = photoTool($('.pt'));
 function pick(k) { look = k; custom = null; S && S.setLook(k); paint(); benches.forEach(b => b.reset()); press($('#looks'), k); }
 mk($('#looks'), LOOKS, look, k => { stopShow(); pick(k); $('#looks [data-k=' + k + ']').scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' }); }, chip);
 mk($('#patterns'), PATTERNS, 'steady', k => S && S.setPattern(k)); mk($('#systems'), SYSTEMS, 'c9', k => S && S.setSystem(k));
-mk($('#pt-looks'), LOOKS, look, k => PT.setLook(k), chip);
 $('#mix').addEventListener('input', e => { custom = e.target.value; stopShow(); S && S.setCustom(custom); press($('#looks'), ''); paint(); });
 
 /* carol of the bells */
